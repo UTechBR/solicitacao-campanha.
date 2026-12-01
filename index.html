@@ -77,6 +77,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .dd-item.todos{border-bottom:1px solid var(--border);font-weight:600}
 .dd-item input:disabled+span{opacity:.45}
 .q.invalid .dd summary{border-color:var(--brand-red)}
+.dd-search{position:sticky;top:-4px;background:var(--surface);padding:8px 12px;border-bottom:1px solid var(--border);z-index:1}
+.dd-search input[type=text]{max-width:none}
+.dd-empty{padding:8px 12px;margin:0;color:var(--ink-muted);font-size:13px}
 .mini{font:inherit;font-size:13px;background:none;border:0;color:var(--accent-text);text-decoration:underline;cursor:pointer;padding:4px 0;margin-top:4px}
 .err{display:none;margin:8px 0 0;background:var(--brand-red-tint);color:var(--brand-red-dark);border-radius:4px;padding:6px 10px;font-size:13px;line-height:18px;max-width:520px}
 .q.invalid .err{display:block}
@@ -135,9 +138,8 @@ tbody tr:nth-child(even) td{background:var(--surface-alt)}
 
     <div class="q" data-k="comercial"><span class="num">2</span>
       <div>
-        <label class="qt" for="comercial">Nome do comercial <span class="opt">(opcional)</span></label>
-        <p class="help">Ex.: GC Jayson de Oliveira Ferreira | MS</p>
-        <input type="text" id="comercial" autocomplete="name">
+        <label class="qt" for="comercial">Comercial <span class="opt">(opcional)</span></label>
+        <select id="comercial"></select>
       </div>
     </div>
 
@@ -158,13 +160,19 @@ tbody tr:nth-child(even) td{background:var(--surface-alt)}
       </div>
     </div>
 
-    <div class="q" data-k="bancos"><span class="num">5</span>
+    <div class="q" role="group" aria-labelledby="lbl-bancos" data-k="bancos"><span class="num">5</span>
       <div>
-        <label class="qt" for="bancos">Bancos <span class="req">*</span></label>
-        <p class="help">Digite os bancos da campanha. Se forem todos, escreva <b>TODOS</b>.</p>
-        <textarea id="bancos"></textarea>
-        <button type="button" class="mini" data-fill="bancos">Preencher com TODOS</button>
-        <p class="err">Informe os bancos, ou TODOS.</p>
+        <span class="qt" id="lbl-bancos">Bancos <span class="req">*</span></span>
+        <p class="help">Abra a lista e marque quantos precisar. Se for para todos, marque <b>TODOS</b>.</p>
+        <details class="dd" id="bancos-dd">
+          <summary id="bancos-sum" class="placeholder">Selecione os bancos</summary>
+          <div class="dd-list">
+            <div class="dd-search"><input type="text" id="bancos-busca" placeholder="Buscar banco" autocomplete="off" aria-label="Buscar banco"></div>
+            <div id="bancos-box"></div>
+            <p class="dd-empty hidden" id="bancos-vazio">Nenhum banco encontrado.</p>
+          </div>
+        </details>
+        <p class="err">Marque ao menos um banco, ou TODOS.</p>
       </div>
     </div>
 
@@ -250,8 +258,8 @@ tbody tr:nth-child(even) td{background:var(--surface-alt)}
 
 <script>
 // =====================================================================
-// https://script.google.com/macros/s/AKfycbycTmlcXuvtzytzuBxwcm7Oqe25WqUfurTj9Hd2TzqzQxcpfbpIRdnxcfvbYll01Y0/exec:
-const URL_PLANILHA = "https://script.google.com/macros/s/AKfycbycTmlcXuvtzytzuBxwcm7Oqe25WqUfurTj9Hd2TzqzQxcpfbpIRdnxcfvbYll01Y0/exec";
+// COLE AQUI a URL do app da Web do Apps Script (termina em /exec):
+const URL_PLANILHA = "COLE_AQUI_A_URL_DO_APPS_SCRIPT";
 // =====================================================================
 (function(){
 const TIPOS = ["Nova campanha","Alteração de campanha","Prorrogação de campanha","Cancelamento de campanha"];
@@ -259,6 +267,38 @@ const $ = id => document.getElementById(id);
 
 // ---- montar opções
 $("tipo-box").innerHTML = TIPOS.map(t => `<label class="choice"><input type="radio" name="tipo" value="${t}"><span>${t}</span></label>`).join("");
+const COMERCIAIS = ["GC Alessandra Marçal da Costa | PR", "GC Aline Rosa | PR", "GC Camila Perobeli de Queiroz | SP", "GC Bruna de Oliveira | SP", "GC Celita Vilaça | BH", "GC Cintya Araújo | RJ", "GC Cristiane Santos da Silva | AM", "GC Daiane Iara Marinho da Silva | GO", "GC David Guerra | RJ", "GC Diogo do Valle | PR", "GC Fernanda Carvalho Cruz Batista | SP", "GD Fernanda Santiago Pereira | RJ", "GC Fernanda Rodrigues de Carvalho | MG", "GC Gabriel Delphino Masuzaki | PR", "GC Gabriella Carvalho | MG", "GD Gabriela Silva | SP", "GC Girlane Franca | BH", "GC Josiane Alves | MG", "GC Juliana Daitx | RS", "GC Murilo Gomes da Silva | SP", "GC Pedro Araújo | SP", "GC Verusca Carreiro | DF", "GC Dafnee Macedo dos Santos | SP", "GC Jennifer Karoline Silva Alves | SP", "GC Marcelo Batista | PR", "GC Leandro Nascimento Sousa | PR", "GC Jayson de Oliveira Ferreira | MS"];
+$("comercial").innerHTML = `<option value="">Selecione o comercial</option>` + COMERCIAIS.map(c => `<option>${c}</option>`).join("");
+const BANCOS = ["CAIXA - BCA", "BRB - CRÉDITO, FINANCIAMENTO E INVESTIMENTO", "BANCO BANRISUL", "BANCO BMG", "BANCO DO BRASIL", "BANCO BRADESCO", "BANCO C6 BANK", "MEU CASHCARD", "BANCO CREFAZ", "BANCO CREFISA", "BANCO DAYCOVAL", "BANCO DIGIO", "BANCO INBURSA S.A.", "BANCO ITAÚ CONSIGNADO", "BANCO FACTA FINANCEIRA", "FOX DIGITAL", "FUTURO PREVIDÊNCIA", "BANCO MASTER", "BANCO MERCANTIL DO BRASIL", "BANCO OLÉ CONSIGNADO", "BANCO PAN", "PICPAY", "BANCO PAULISTA", "BANCO PRATA DIGITAL", "BANCO QUERO MAIS CREDITO", "BANCO SABEMI", "BANCO SAFRA", "BANCO SANTANDER FVE", "BANCO SANTANDER", "NOVO SAQUE FINANCEIRA", "BANCO HAPPY", "QUALIBANK", "PRESENÇA BANK", "AMIGOZ", "PARANÁ", "ICRED", "BRB 360", "PHTECH", "HUB", "SENFF", "AKI", "HOPE", "BANCO AGIL", "DIGITUS", "CAPITAL CONSIG", "KARD BANK"];
+$("bancos-box").innerHTML = `<label class="dd-item todos"><input type="checkbox" name="bancos" value="TODOS" id="b-todos"><span>TODOS</span></label>` +
+  BANCOS.map(b => `<label class="dd-item"><input type="checkbox" name="bancos" value="${b}"><span>${b}</span></label>`).join("");
+function bancosMarcados(){ return [...document.querySelectorAll('input[name=bancos]:checked')].map(c => c.value); }
+function updSum(){
+  const v = bancosMarcados(), s = $("bancos-sum");
+  s.textContent = v.length ? v.join(", ") : "Selecione os bancos";
+  s.classList.toggle("placeholder", !v.length);
+}
+const semAcento = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function filtrarBancos(){
+  const termo = semAcento($("bancos-busca").value.trim());
+  let visiveis = 0;
+  document.querySelectorAll("#bancos-box .dd-item").forEach(item => {
+    const ok = !termo || semAcento(item.textContent).includes(termo);
+    item.classList.toggle("hidden", !ok); if (ok) visiveis++;
+  });
+  $("bancos-vazio").classList.toggle("hidden", visiveis > 0);
+}
+$("bancos-busca").addEventListener("input", filtrarBancos);
+$("bancos-busca").addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+$("bancos-box").addEventListener("change", updSum);
+$("b-todos").addEventListener("change", e => {
+  document.querySelectorAll('input[name=bancos]:not(#b-todos)').forEach(cb => { cb.disabled = e.target.checked; if (e.target.checked) cb.checked = false; });
+  updSum();
+  if (e.target.checked) { $("bancos-dd").open = false; $("bancos-sum").focus(); }
+});
+$("bancos-dd").addEventListener("toggle", () => { if ($("bancos-dd").open) { $("bancos-busca").value = ""; filtrarBancos(); } });
+document.addEventListener("click", e => { const d = $("bancos-dd"); if (d.open && !d.contains(e.target)) d.open = false; });
+$("bancos-dd").addEventListener("keydown", e => { if (e.key === "Escape" && $("bancos-dd").open) { $("bancos-dd").open = false; $("bancos-sum").focus(); } });
 document.querySelectorAll("[data-fill]").forEach(b => b.addEventListener("click", () => {
   const t = $(b.dataset.fill); t.value = b.dataset.fill === "tabela" ? "TODAS" : "TODOS"; t.focus(); clearErr(t.closest(".q"));
 }));
@@ -287,7 +327,7 @@ function collect(){
   const com = $("comercial").value.trim();
   return {
     tipo: radio("tipo"), comercial: com, codigo: $("codigo").value.trim(), parceiro: $("parceiro").value.trim(),
-    bancos: $("bancos").value.trim(),
+    bancos: bancosMarcados().join(", "),
     orgaos: $("orgaos").value.trim(), tabela: $("tabela").value.trim(), modalidade: radio("modalidade"),
     excecao: $("excecao").value.trim(), inicio: $("inicio").value, fim: $("fim").value, meta: $("meta").value.trim()
   };
@@ -373,6 +413,8 @@ $("copy").addEventListener("click", async () => {
 });
 function resetForm(){
   $("f").reset();
+  document.querySelectorAll('input[name=bancos]').forEach(cb => cb.disabled = false);
+  $("bancos-busca").value = ""; filtrarBancos(); updSum(); $("bancos-dd").open = false;
   document.querySelectorAll(".q.invalid").forEach(clearErr); $("status").textContent = "";
 }
 $("again").addEventListener("click", () => { resetForm(); $("done").classList.add("hidden"); $("f").classList.remove("hidden"); window.scrollTo({top:0}); });
